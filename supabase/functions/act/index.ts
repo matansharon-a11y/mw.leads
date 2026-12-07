@@ -28,12 +28,17 @@ Deno.serve(async (req) => {
   const db = admin();
   const me = await teamMember(req, db);
   if (!me) return json({ error: "not_team" }, 403);
-  // changes are made with this person's own monday token when it's set, so monday shows who did it
-  const mon = (q: string, v: Record<string, unknown> = {}) => monday(q, v, me.email);
+  // changes are made with this person's own monday token when it's set, so monday shows who did it.
+  // Team members marked shared_monday (Matan, 8 Dec 2026) who have no own token save with the shared
+  // sync token (Jeinna's); their name still signs the note and goes into MWP Leads' history.
+  const own = !!ownToken(me.email);
+  const shared = !own && !!me.shared_monday;
+  const asWho = shared ? undefined : me.email;
+  const mon = (q: string, v: Record<string, unknown> = {}) => monday(q, v, asWho);
 
   const b = await req.json().catch(() => ({}));
   // the app asks once whether this person's own monday token is set up; without it they get the setup guide
-  if (b.keycheck) return json({ ok: true, own: !!ownToken(me.email) });
+  if (b.keycheck) return json({ ok: true, own: own || shared });
   const id = String(b.id || "");
   const label: string | null = b.label ? String(b.label) : null;
   const noAnswer = !!b.noAnswer;
@@ -86,7 +91,7 @@ Deno.serve(async (req) => {
     await db.from("leads").update(fields).eq("id", id);
     const { data: act } = await db.from("lead_actions").insert({ lead_id: id, by_email: me.email, by_name: me.name, kind: "call", status_from: l.status, note: what + (note ? " · " + note : "") }).select("id").single();
     await db.from("lead_updates").upsert({ id: "call-" + (act?.id || now), lead_id: id, kind: "call", text: loc.date.split("-").reverse().join(".") + " " + loc.time + (note ? " · " + note : ""), by: me.name, at: now, source: "app" });
-    later(stampMonday(db, id, me.email));
+    later(stampMonday(db, id, asWho));
     return json({ ok: true, fields });
   }
   if (b.callDone === true) {
@@ -101,7 +106,7 @@ Deno.serve(async (req) => {
     await db.from("leads").update(fields).eq("id", id);
     const { data: act } = await db.from("lead_actions").insert({ lead_id: id, by_email: me.email, by_name: me.name, kind: "call_done", status_from: l.status, note: "Call done" }).select("id").single();
     await db.from("lead_updates").upsert({ id: "calldone-" + (act?.id || now), lead_id: id, kind: "call", text: "done", by: me.name, at: now, source: "app" });
-    later(stampMonday(db, id, me.email));
+    later(stampMonday(db, id, asWho));
     return json({ ok: true, fields });
   }
 
@@ -181,7 +186,7 @@ Deno.serve(async (req) => {
     if (text && updateId) rows.push({ id: updateId, lead_id: id, kind: "note", text, by: me.name, at: now, source: "app" });
     if (moving) rows.push({ id: "app-" + (act?.id || now), lead_id: id, kind: "status", text: (l.status || "—") + " → " + label + (reason ? " (" + reason + ")" : ""), by: me.name, at: now, source: "app" });
     if (rows.length) await db.from("lead_updates").upsert(rows);
-    later(stampMonday(db, id, me.email));
+    later(stampMonday(db, id, asWho));
     return json({ ok: true, fields });
   } catch (e) {
     const code = e instanceof MondayError ? e.code : "error";

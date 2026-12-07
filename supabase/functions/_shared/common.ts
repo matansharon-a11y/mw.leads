@@ -17,13 +17,13 @@ export function admin(): SupabaseClient {
 }
 
 // the signed-in team member behind this request, or null
-export async function teamMember(req: Request, db: SupabaseClient): Promise<{ email: string; name: string; can_delete?: boolean } | null> {
+export async function teamMember(req: Request, db: SupabaseClient): Promise<{ email: string; name: string; can_delete?: boolean; shared_monday?: boolean } | null> {
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return null;
   const { data, error } = await db.auth.getUser(jwt);
   const email = data?.user?.email?.toLowerCase();
   if (error || !email || !data.user.email_confirmed_at) return null;
-  const { data: t } = await db.from("team").select("email,name,can_delete").eq("email", email).maybeSingle();
+  const { data: t } = await db.from("team").select("email,name,can_delete,shared_monday").eq("email", email).maybeSingle();
   return t || null;
 }
 
@@ -36,6 +36,7 @@ export class MondayError extends Error {
 // with that person's own monday token (secret MONDAY_TOKENS, one per line: email,token), and monday's activity log
 // shows who really did it. There is no fallback (Jeinna, 25 Nov 2026): without their own token the change isn't made
 // and the person is told to set it up. The shared MONDAY_API_TOKEN is only for the background sync (reading monday).
+// Exception (Matan, 8 Dec 2026): team members marked shared_monday save with the shared token; see act/index.ts.
 export function ownToken(email: string) {
   for (const line of (Deno.env.get("MONDAY_TOKENS") || "").split(/\r?\n/)) {
     const i = line.indexOf(",");
