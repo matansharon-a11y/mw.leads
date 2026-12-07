@@ -166,29 +166,34 @@ Deno.serve(async (req) => {
       // Written with the key of the person who made the lead's latest change, never a shared key, so monday's
       // activity log names them (Jeinna, 25 Nov 2026). A lead whose latest change is by someone without their own
       // key yet is left for later and picked up once their key is added.
-      const { data: teamRows } = await db.from("team").select("email,name");
+      // Exception (Matan, 8 Dec 2026): team members marked shared_monday have no own key; their leads' history is
+      // written with the shared key (as ""). The column's text names the real person either way.
+      const { data: teamRows } = await db.from("team").select("email,name,shared_monday");
       const first = (n: string) => String(n || "").trim().split(/\s+/)[0].toLowerCase();
       const emailOf = (name: string) => ((teamRows || []).find((t: any) => first(t.name) === first(name)) || {} as any).email || "";
+      const sharedOk = (email: string) => !!((teamRows || []).find((t: any) => t.email === email) || {} as any).shared_monday;
       const actorOf = (rows: any[]) => { const r = rows.filter((x) => !x.bot && x.by && emailOf(x.by)).sort((a, b) => b.at - a.at)[0]; return r ? emailOf(r.by) : ""; };
       // every lead on the board, Won and Lost included, so the last step is always there
       for (const id of new Set(items.map((it: any) => String(it.id)))) {
         const v = historyText(byLead[id] || []);
         if (sent.get(id) === v) continue;
-        const as = actorOf(byLead[id] || []);
-        if (!as || !ownToken(as)) continue;
+        const actor = actorOf(byLead[id] || []);
+        if (!actor) continue;
+        let as = actor;
+        if (!ownToken(actor)) { if (!sharedOk(actor)) continue; as = ""; }
         todo.push({ id, v, as });
         if (todo.length >= 25) break;
       }
       if (todo.length) {
         const done: { id: string; v: string }[] = [];
-        // one batch per person, each with that person's own key
+        // one batch per person, each with that person's own key ("" = the shared key)
         for (const as of new Set(todo.map((t) => t.as))) {
           const mine = todo.filter((t) => t.as === as);
           const q = mine.map((t, i) => `u${i}: change_simple_column_value(board_id: ${BOARD}, item_id: ${t.id}, column_id: "${C.who}", value: $v${i}) { id }`).join("\n");
           const vars: Record<string, string> = {};
           mine.forEach((t, i) => { vars["v" + i] = t.v; });
           try {
-            await monday(`mutation (${mine.map((_, i) => "$v" + i + ": String!").join(", ")}) {\n${q}\n}`, vars, as);
+            await monday(`mutation (${mine.map((_, i) => "$v" + i + ": String!").join(", ")}) {\n${q}\n}`, vars, as || undefined);
             done.push(...mine);
           } catch (e0) {
             if (e0 instanceof MondayError && (e0.code === "no_own_token" || e0.code === "own_token_refused")) { console.log("history waits for", as, "own key"); continue; }
@@ -196,7 +201,7 @@ Deno.serve(async (req) => {
             // still fails is marked so it isn't retried every minute until its history changes again
             for (const t of mine) {
               try {
-                await monday(`mutation ($v: String!) { change_simple_column_value(board_id: ${BOARD}, item_id: ${t.id}, column_id: "${C.who}", value: $v) { id } }`, { v: t.v }, as);
+                await monday(`mutation ($v: String!) { change_simple_column_value(board_id: ${BOARD}, item_id: ${t.id}, column_id: "${C.who}", value: $v) { id } }`, { v: t.v }, as || undefined);
               } catch (e) { console.log("history to monday failed", t.id, String((e as Error).message)); }
               done.push({ id: t.id, v: t.v });
             }

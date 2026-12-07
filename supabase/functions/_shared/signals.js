@@ -90,7 +90,7 @@ export function fromItem(it) {
 }
 
 // monday account names → team names
-export const ACCOUNT_NAMES = { "emilya": "Emilia", "Matan Wild": "Matan", "Jeinna Louise Perez": "Jeinna" };
+export const ACCOUNT_NAMES = { "emilya": "Emilia", "Matan Wild": "Matan", "Jeinna Louise Perez": "Shared monday account" };
 export function teamName(n) { n = String(n || ""); return ACCOUNT_NAMES[n] || n; }
 
 // who wrote a note: a known real author (note_authors), the "— Name" signature if this app posted it,
