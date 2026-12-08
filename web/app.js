@@ -295,6 +295,10 @@ async function openLead(id) {
 function renderLead(id, fresh) {
   const l = S.leads.get(id) || S.openCopy; if (!l) return;
   const keep = fresh ? 0 : $("lead").scrollTop;
+  // A redraw (after Call, WhatsApp, Copy number, coming back to the tab, a scheduled call…) keeps the note being
+  // written, with the cursor where it was: Emilia, 9 Dec 2026, the note was wiped and "No answer" then saved without it.
+  const ob = fresh ? null : $("noteBox");
+  const typed = ob ? ob.value : "", hadFocus = !!ob && document.activeElement === ob, sel = ob ? [ob.selectionStart, ob.selectionEnd] : null;
   const f = facts(l), e = tel(l.phone), w = why(l, f);
   const btns = ["New Lead", "In conversation", "Qualified", "Offer sent", "Committed", "Won", "Future", "Lost"].map((k) =>
     '<button type="button" class="big st-' + STM[k].c + (l.status === k ? " cur" : "") + '" data-st="' + k + '">' + esc(word(k)) + '</button>').join("");
@@ -320,7 +324,13 @@ function renderLead(id, fresh) {
     '<div class="leadfoot"><a class="mon" target="_blank" rel="noopener" href="https://matanwildphotography.monday.com/boards/' + BOARD + '/pulses/' + esc(l.id) + '">' + L("פתיחה ב-monday", "Open in monday") + '</a>' +
     (S.me && S.me.can_delete ? '<button type="button" class="trash" data-act="delete" aria-label="' + L("מחיקת הליד", "Delete this lead") + '" title="' + L("מחיקת הליד", "Delete this lead") + '">' + TRASH + '</button>' : '') + '</div>'; // only Matan and Jeinna can delete
   $("lead").hidden = false; $("lead").scrollTop = keep; $("home").hidden = true;
-  try { const dr = localStorage.getItem("mwpl.draft." + id); if (dr && fresh) $("noteBox").value = dr; } catch (_) {}
+  const nb = $("noteBox");
+  if (typed) {
+    nb.value = typed;
+    if (hadFocus) { nb.focus({ preventScroll: true }); try { nb.setSelectionRange(sel[0], sel[1]); } catch (_) {} }
+  } else {
+    try { const dr = localStorage.getItem("mwpl.draft." + id); if (dr) nb.value = dr; } catch (_) {}
+  }
   renderHist();
 }
 function closeLead() {
@@ -668,6 +678,7 @@ async function finish(label, noAnswer, reason) {
   if (note) tmp.push({ id: "local-n-" + now, lead_id: id, kind: "note", text: note, by: me, at: now, source: "app" });
   if (moving) tmp.push({ id: "local-s-" + now, lead_id: id, kind: "status", text: (l.status || "—") + " → " + label + (reason ? " (" + reason + ")" : ""), by: me, at: now, source: "app" });
   try { localStorage.removeItem("mwpl.draft." + id); } catch (_) {}
+  if (box && S.open === id) box.value = ""; // saved: the box empties (a redraw keeps whatever is still in it)
   if (S.open === id) { S.openCopy = guess; S.hist = tmp.concat(S.hist || []); }
   const wasSec = secOf(id);
   patch(id, guess); clearPend(id);
