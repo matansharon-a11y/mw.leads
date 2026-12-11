@@ -15,6 +15,7 @@
     { id: "6", name: "Won Person", status: "Won", phone: "0541112234", created: now - 40 * D },
     { id: "7", name: "Back Again", status: "Offer sent", phone: "0541112235", created: now - 50 * D, ret: now - D },
     { id: "8", name: "New Today", status: "New Lead", phone: "0541112236", created: day.getTime() + 1000, na: 3 },
+    { id: "fg1", name: "Sample Reader", status: "New Lead", phone: "0541112299", email: "reader@example.com", source: "Field Guides pop-up", interest: "Field Guides sample", created: now - 1 * D },
   ].map((r) => Object.assign({ email: "", source: "Website Form", interest: "", about: "", lang: "", fu_date: "", ecb: 0, mcb: 0, ret: 0, na: 0, last_t: null, last_at: 0, last_by: "", st_at: 0, touch: 0 }, r));
   window.__calls = [];
   window.__focus = [];

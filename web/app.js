@@ -151,6 +151,15 @@ function histWho(h, all) {
   if (h.kind === "status" && (all || []).some((n) => n.kind === "note" && CLAUDE_RE.test(String(n.text || "")) && n.by === h.by && Math.abs(+n.at - +h.at) < 180000)) return "Claude";
   return h.by || "";
 }
+// a lead that only asked for the free Field Guides sample, nobody has talked to yet
+// (once someone works it, or it asks about a tour, it's a normal lead again)
+function fgLead(l) {
+  if (l.status && l.status !== "New Lead") return false;
+  const i = String(l.interest || "").trim();
+  return /field guides? sample/i.test(i) || (!i && /field guides? pop/i.test(String(l.source || "")));
+}
+// which section (and tab) a lead is in: 0 Call first, 1 In progress, 2 Old, 3 Done today, 4 Call later, 5 Field Guides
+function secFor(l, f) { return l.status === "Future" ? 4 : f.fg && !f.done ? 5 : f.g; }
 function facts(l) {
   /* Order: 1 asked us to call (Meta form in the past week, or the email button), 2 came back again, 3 new by date (past week, never contacted), 4 follow-up due. Old = New Lead for over two weeks. */
   const now = Date.now(), t0 = dayStart(), noteAt = (l.last && isPerson(l.last.by) && !AUTO_TXT.test(l.last.t || "") && l.last.at) || 0, W = 7 * 864e5; // a note by Claude or an automation isn't contact
@@ -166,6 +175,9 @@ function facts(l) {
   f.cb = f.cbE || f.cbM;
   f.tier = f.cb ? 1 : f.ret ? 2 : f.fresh ? 3 : 0;
   if (f.na >= 3) f.tier = 0;
+  // Field Guides sample leads are never priority: they get their own tab at the end (Jeinna, 11 Dec 2026)
+  f.fg = fgLead(l);
+  if (f.fg) f.tier = 0;
   f.old = !f.tier && l.status === "New Lead" && (l.created || 0) < now - 14 * 864e5;
   f.score = f.tier ? (5 - f.tier) * 1000 + (f.cbE ? 500 : 0) - f.na * 10 : 0;
   f.top = f.open && !f.done && f.tier > 0;
@@ -203,7 +215,7 @@ function rows() {
     if (l.status === "Won" || l.status === "Lost") return;
     const hay = q ? [l.name, l.phone, l.email, l.interest, l.about, l.source].join(" ").toLowerCase() : "";
     const show = q ? alts.some((a) => hay.indexOf(a) >= 0) : true;
-    if (show) { l._f = facts(l); l._t = l.status === "Future" ? 4 : l._f.g; out.push(l); }
+    if (show) { l._f = facts(l); l._t = secFor(l, l._f); out.push(l); }
   });
   out.sort((a, b) => a._f.g - b._f.g || b._f.score - a._f.score || (b.created || 0) - (a.created || 0));
   return out;
@@ -237,7 +249,7 @@ function render() {
   $("focusHead").hidden = !callsMode;
   $("later").hidden = true; // Call later is its own section (and tab) at the end of the list
   // one long list with every section, as before; the tabs are shortcuts that jump to a section
-  const names = TABS(), all = [0, 0, 0, 0, 0];
+  const names = TABS(), all = [0, 0, 0, 0, 0, 0];
   r.forEach((l) => { all[l._t]++; });
   $("tabwrap").hidden = searching || !S.leads.size;
   if (!searching) {
@@ -255,7 +267,7 @@ function render() {
     list.innerHTML = r.length ? r.map((l) => rowHtml(l, true)).join("") : '<div class="empty">' + L("אין כרגע פולואפים. קובעים שיחת המשך מתוך ליד.", "No follow-ups yet. Schedule a follow-up call from inside a lead.") + '</div>';
     render.h = ""; return;
   }
-  const cnt = [0, 0, 0, 0, 0];
+  const cnt = [0, 0, 0, 0, 0, 0];
   r.forEach((l) => { cnt[l._t]++; });
   if (!r.length) {
     list.innerHTML = '<div class="empty">' + (S.leads.size ? L("אין כאן אף אחד.", "Nobody here.") : (S.syncing ? L("מביאים את הלידים…", "Getting your leads…") : L("אין עדיין לידים.", "No leads yet."))) + '</div>';
@@ -365,12 +377,12 @@ function closeLead() {
 function secOf(id) {
   const l = S.leads.get(id);
   if (!l || l.status === "Won" || l.status === "Lost") return null;
-  return l.status === "Future" ? 4 : facts(l).g;
+  return secFor(l, facts(l));
 }
-function TABS() { return [L("להתקשר קודם", "Call first"), L("בתהליך", "In progress"), L("ישנים, עוד לא חזרנו אליהם", "Old, never called"), L("טופלו היום", "Done today"), L("לחזור אליהם אחר כך", "Call later")]; }
+function TABS() { return [L("להתקשר קודם", "Call first"), L("בתהליך", "In progress"), L("ישנים, עוד לא חזרנו אליהם", "Old, never called"), L("טופלו היום", "Done today"), L("לחזור אליהם אחר כך", "Call later"), L("דוגמית מדריכי שטח", "Field Guides")]; }
 function secName(g) { return TABS()[g]; }
 // the order of the tabs and the sections: Old, never called comes last (Jeinna, 10 Nov 2026)
-const ORDER = [0, 1, 4, 3, 2]; // Call first, In progress, Call later, (Follow-ups), Done today, Old never called
+const ORDER = [0, 1, 4, 3, 2, 5]; // Call first, In progress, Call later, (Follow-ups), Done today, Old never called, Field Guides
 async function loadHist(id) {
   const { data } = await sb.from("lead_updates").select("*").eq("lead_id", id).order("at", { ascending: false }).limit(40);
   if (S.open !== id) return;
