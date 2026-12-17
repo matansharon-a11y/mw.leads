@@ -38,6 +38,7 @@
     const res = () => {
       if (table === "leads") return { data: rows.slice(), error: null };
       if (table === "sync_meta") return { data: { at: now - 20000 }, error: null };
+      if (table === "team" && st.eqv == null) return { data: ["Jeinna", "Matan", "Emilia", "Lital"].map((name) => ({ name })), error: null }; // the whole team (Report)
       if (table === "team") return { data: { name: "Jeinna", email: "tester@example.com", can_delete: !location.hash.includes("nodelete") }, error: null };
       if (table === "lead_locks") return { data: [{ lead_id: "7", by_email: "emilia@example.com", by_name: "Emilia", at: new Date().toISOString(), expires: new Date(Date.now() + 6e5).toISOString() }], error: null };
       if (table === "lead_updates" && st.rep) { const M = 6e4; return { data: [
@@ -57,6 +58,7 @@
         { id: "t1", lead_id: "2", kind: "tap", text: "call", by: "Emilia", at: now - 25 * M, source: "app", bot: false },
         { id: "t2", lead_id: "4", kind: "tap", text: "call", by: "Emilia", at: now - 24 * M, source: "app", bot: false },
         { id: "t3", lead_id: "7", kind: "tap", text: "whatsapp", by: "Emilia", at: now - 23 * M, source: "app", bot: false },
+        { id: "t6", lead_id: "4", kind: "tap", text: "call", by: "Lital", at: now - 22 * M, source: "app", bot: false },
         { id: "t5", lead_id: "5", kind: "tap", text: "copy", by: "Matan", at: now - 45 * M, source: "app", bot: false },
         { id: "t4", lead_id: "1", kind: "tap", text: "call", by: "Matan", at: now - 31 * M, source: "app", bot: false },
         { id: "n5", lead_id: "9", kind: "note", text: "No answer", by: "Eliran", at: now - 12 * M, source: "app", bot: false },
@@ -68,7 +70,7 @@
         { id: "u1", lead_id: "1", kind: "note", text: "הליד לחץ על הכפתור", by: "Flow Admin", at: now - 3 * H, source: "monday", bot: true }], error: null };
       return { data: null, error: null };
     };
-    const api = { in(k, v) { st.rep = true; st.ids = v; return api; }, gte(k, v) { st.rep = true; st.gte = v; return api; }, lt(k, v) { st.lt = v; return api; }, range() { return Promise.resolve(res()); }, select() { return api; }, limit() { return Promise.resolve(res()); }, eq() { return api; }, order() { return api; }, maybeSingle() { return Promise.resolve(res()); },
+    const api = { in(k, v) { st.rep = true; st.ids = v; return api; }, gte(k, v) { st.rep = true; st.gte = v; return api; }, lt(k, v) { st.lt = v; return api; }, range() { return Promise.resolve(res()); }, select() { return api; }, limit() { return Promise.resolve(res()); }, eq(k, v) { st.eqv = v; return api; }, order() { return api; }, maybeSingle() { return Promise.resolve(res()); },
       then(ok, bad) { return Promise.resolve(res()).then(ok, bad); } };
     return api;
   };

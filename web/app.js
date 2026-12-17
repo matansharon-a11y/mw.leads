@@ -892,8 +892,17 @@ function errText(e) {
    Counts every note, status change and call each person made, in this app and directly in monday,
    from 1 Nov 2026 (Jeinna, 11 Nov 2026; MWP Leads' record itself starts 13 Oct 2026). Claude and automations aren't counted for anyone.
    A lead counts once per person in the period, however many things they did on it. Israel days. */
-const REP_PEOPLE = ["Jeinna", "Matan", "Eliran", "Emilia"];
-const REP_HE = { Jeinna: "ג׳ינה", Matan: "מתן", Eliran: "אלירן", Emilia: "אמיליה" };
+// everyone on the team list (filled at sign-in, so new people show up by themselves; Jeinna, 18 Dec 2026),
+// plus people who left: they show only in a period where they did something
+const REP_PAST = ["Eliran", "Roy"];
+let REP_PEOPLE = ["Jeinna", "Matan", "Emilia"].concat(REP_PAST);
+const REP_HE = { Jeinna: "ג׳ינה", Matan: "מתן", Eliran: "אלירן", Emilia: "אמיליה", Lital: "ליטל", Roy: "רועי" };
+function repName(p) { return L(REP_HE[p] || p, p); }
+async function loadRepPeople() {
+  const { data } = await sb.from("team").select("name");
+  const now = (Array.isArray(data) ? data : []).map((t) => t.name).filter(Boolean);
+  if (now.length) REP_PEOPLE = now.concat(REP_PAST.filter((p) => now.indexOf(p) < 0));
+}
 const REP_START = "2026-11-01"; // the report counts from 1 Nov 2026 (Jeinna, 11 Nov 2026)
 const R = { mode: "week", flags: "", day: null, from: REP_START, to: null, open: {}, openLost: {}, metric: "leads", rows: null, lh: {}, key: "", busy: false };
 // Israel midnight of a calendar day "YYYY-MM-DD"
@@ -1035,10 +1044,10 @@ function renderReport() {
     const flags = (p) => by[p].lostBad.length + by[p].noOut.length;
     const won = (p) => [...by[p].fwd.values()].filter((e) => e.base === "Won").length;
     const lost = (p) => new Set(by[p].ch.filter((e) => !e.bulk && e.base === "Lost").map((e) => e.id)).size;
-    const ranked = REP_PEOPLE.slice().sort((a, b) => by[b].fwd.size - by[a].fwd.size || by[b].calls - by[a].calls || flags(a) - flags(b));
+    const ranked = REP_PEOPLE.filter((p) => REP_PAST.indexOf(p) < 0 || by[p].leads.size > 0).sort((a, b) => by[b].fwd.size - by[a].fwd.size || by[b].calls - by[a].calls || flags(a) - flags(b));
     const cols = [[L("שיחות", "Calls"), (p) => by[p].calls, ""], [L("התקדמו", "Moved forward"), (p) => by[p].fwd.size, "good"], [L("נרשמו", "Won"), won, "good"], [L("לא רלוונטי", "Lost"), lost, ""], [L("דגלים", "Red flags"), flags, "bad"]];
     h += '<div class="rtab"><table><thead><tr><th></th>' + cols.map((c) => '<th>' + c[0] + '</th>').join("") + '</tr></thead><tbody>' +
-      ranked.map((p) => '<tr><th>' + esc(L(REP_HE[p], p)) + '</th>' + cols.map((c) => { const v = c[1](p);
+      ranked.map((p) => '<tr><th>' + esc(repName(p)) + '</th>' + cols.map((c) => { const v = c[1](p);
         // a person's red flags number opens the list of them (Jeinna, 12 Nov 2026)
         const cell = c[1] === flags && v ? '<button type="button" class="rflag' + (R.flags === p ? " on" : "") + '" data-flags="' + p + '" aria-expanded="' + (R.flags === p) + '">' + v + '</button>' : v;
         return '<td class="' + (v ? c[2] : "zero") + '">' + cell + '</td>'; }).join("") + '</tr>').join("") +
@@ -1069,7 +1078,7 @@ function flagList(who, p) {
     .concat(p.noOut.map((e) => ({ id: e.id, at: e.at,
       t: L((tapHe[e.kind] || "לחץ/ה להתקשר") + ", ולא כתב/ה מה קרה בתוך 3 שעות.", (tapEn[e.kind] || "Tapped Call") + ", but didn't write what happened within 3 hours."), m: "" })))
     .sort((a, b) => b.at - a.at);
-  return '<div class="rflags"><div class="rfh"><b>' + L("הדגלים של ", "Red flags: ") + esc(L(REP_HE[who], who)) + ' (' + items.length + ')</b>' +
+  return '<div class="rflags"><div class="rfh"><b>' + L("הדגלים של ", "Red flags: ") + esc(repName(who)) + ' (' + items.length + ')</b>' +
     '<button type="button" class="rfx" data-flags="' + who + '" aria-label="' + L("סגירה", "Close") + '">✕</button></div><ol>' +
     items.map((x) => '<li>' + leadLink(x.id) + '<span class="rft">' + esc(when(x.at)) + (x.m ? " · " + x.m : "") + '</span><span class="rfw">' + x.t + '</span></li>').join("") +
     '</ol><p>' + L("לחיצה על שם הליד פותחת אותו.", "Tap a lead's name to open it.") + '</p></div>';
@@ -1177,7 +1186,7 @@ async function start(user) {
   S.me = me || null;
   if (!me) { S.dbReady = true; banner(L("המייל הזה לא ברשימת הצוות.", "This email isn't on the team list."), ""); render(); return; }
   try { S.inFocus = localStorage.getItem("mwpl.focus") === "__calls" ? "__calls" : null; } catch (_) {} // only the Follow-ups tab is remembered
-  await Promise.all([loadAll(), loadMeta(), loadLocks(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
+  await Promise.all([loadAll(), loadMeta(), loadLocks(), loadRepPeople(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
   if (S.ownKey === false) showKeyGuide(false); // no own monday key yet: the guide covers the app until it's added
   // a lead that was open before a refresh opens again
   let was = null; try { was = localStorage.getItem("mwpl.open"); } catch (_) {}
