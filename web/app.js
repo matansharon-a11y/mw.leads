@@ -213,6 +213,7 @@ function rows() {
   const q = S.q.trim().toLowerCase(), out = [], alts = q ? searchTerms(q) : null;
   S.leads.forEach((l) => {
     if (l.status === "Won" || l.status === "Lost") return;
+    if (S.who && !(S.whoIds && S.whoIds.has(l.id))) return; // Jeinna's person filter
     const hay = q ? [l.name, l.phone, l.email, l.interest, l.about, l.source].join(" ").toLowerCase() : "";
     const show = q ? alts.some((a) => hay.indexOf(a) >= 0) : true;
     if (show) { l._f = facts(l); l._t = secFor(l, l._f); out.push(l); }
@@ -1109,6 +1110,38 @@ $("report").addEventListener("change", (ev) => {
   renderReport(); loadReport();
 });
 
+/* ---------- Jeinna only: a person filter next to Report (Jeinna, 18 Dec 2026) ----------
+   Same list, same tabs; it only keeps the leads that person ever worked on (notes, status changes, calls, taps).
+   Claude and automations don't count. */
+const WHO_EMAIL = "jlouise@matanwildphotography.com";
+S.who = ""; S.whoIds = null; S.whoKey = "";
+function isWhoBoss() { return !!(S.me && String(S.me.email || "").toLowerCase() === WHO_EMAIL); }
+async function loadWhoPeople() {
+  const sel = $("whoSel");
+  if (!isWhoBoss()) { sel.hidden = true; return; }
+  const { data } = await sb.from("team").select("name");
+  const names = (Array.isArray(data) ? data : []).map((t) => t.name).filter(Boolean);
+  ["Eliran", "Roy"].forEach((p) => { if (names.indexOf(p) < 0) names.push(p); }); // people who left
+  sel.innerHTML = '<option value="">' + L("כולם", "Everyone") + '</option>' + names.map((n) => '<option value="' + esc(n) + '">' + esc(repName(n)) + '</option>').join("");
+  sel.value = S.who; sel.hidden = false;
+}
+async function loadWho() {
+  const who = S.who, key = who + "|" + Date.now();
+  S.whoKey = key; S.whoIds = null; render();
+  if (!who) return;
+  let out = [], o = 0;
+  for (;;) {
+    const { data, error } = await sb.from("lead_updates").select("id,lead_id,kind,text,by,at,bot,source").in("kind", ["status", "note", "call", "tap"]).order("at", { ascending: true }).range(o, o + 999);
+    if (S.whoKey !== key) return;
+    if (error) { toast(L("הסינון לא נטען. נסו שוב.", "The filter didn't load. Try again."), true); S.who = ""; $("whoSel").value = ""; render(); return; }
+    out = out.concat(data || []); if (!data || data.length < 1000) break; o += 1000;
+  }
+  const per = {}; out.forEach((h) => { (per[h.lead_id] = per[h.lead_id] || []).push(h); });
+  S.whoIds = new Set(out.filter((h) => histWho(h, per[h.lead_id]) === who).map((h) => h.lead_id));
+  render();
+}
+$("whoSel").addEventListener("change", function () { S.who = this.value; render.h = ""; window.scrollTo(0, 0); loadWho(); });
+
 /* ---------- sign-in: email + password (accounts are made by Jeinna in Supabase; no emails are sent) ---------- */
 function renderSignin() {
   $("siTtl").textContent = L("MWP לידים", "MWP Leads");
@@ -1186,7 +1219,7 @@ async function start(user) {
   S.me = me || null;
   if (!me) { S.dbReady = true; banner(L("המייל הזה לא ברשימת הצוות.", "This email isn't on the team list."), ""); render(); return; }
   try { S.inFocus = localStorage.getItem("mwpl.focus") === "__calls" ? "__calls" : null; } catch (_) {} // only the Follow-ups tab is remembered
-  await Promise.all([loadAll(), loadMeta(), loadLocks(), loadRepPeople(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
+  await Promise.all([loadAll(), loadMeta(), loadLocks(), loadRepPeople(), loadWhoPeople(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
   if (S.ownKey === false) showKeyGuide(false); // no own monday key yet: the guide covers the app until it's added
   // a lead that was open before a refresh opens again
   let was = null; try { was = localStorage.getItem("mwpl.open"); } catch (_) {}

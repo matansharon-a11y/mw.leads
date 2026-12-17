@@ -374,3 +374,5 @@ button,a{-webkit-user-select:none;user-select:none}
 .keybox .dlgbtns a.soft{text-decoration:none;display:flex;align-items:center;justify-content:center}
 #keyDlg{z-index:40}
 .keybox .msg{color:var(--hot);background:var(--card)}
+/* Jeinna's person filter next to Report */
+.whosel{width:auto;max-width:130px;font:inherit;font-weight:700;font-size:15px;color:var(--fg);background:var(--bg)}

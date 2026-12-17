@@ -39,7 +39,7 @@
       if (table === "leads") return { data: rows.slice(), error: null };
       if (table === "sync_meta") return { data: { at: now - 20000 }, error: null };
       if (table === "team" && st.eqv == null) return { data: ["Jeinna", "Matan", "Emilia", "Lital"].map((name) => ({ name })), error: null }; // the whole team (Report)
-      if (table === "team") return { data: { name: "Jeinna", email: "tester@example.com", can_delete: !location.hash.includes("nodelete") }, error: null };
+      if (table === "team") return { data: { name: "Jeinna", email: location.hash.includes("boss") ? "jlouise@matanwildphotography.com" : "tester@example.com", can_delete: !location.hash.includes("nodelete") }, error: null };
       if (table === "lead_locks") return { data: [{ lead_id: "7", by_email: "emilia@example.com", by_name: "Emilia", at: new Date().toISOString(), expires: new Date(Date.now() + 6e5).toISOString() }], error: null };
       if (table === "lead_updates" && st.rep) { const M = 6e4; return { data: [
         { id: "r1", lead_id: "1", kind: "note", text: "Called, interested\n— Matan · 11.11.2026 10:00", by: "Matan", at: now - 30 * M, source: "app", bot: false },
@@ -64,13 +64,13 @@
         { id: "n5", lead_id: "9", kind: "note", text: "No answer", by: "Eliran", at: now - 12 * M, source: "app", bot: false },
         { id: "q1", lead_id: "4", kind: "status", text: "In conversation → Qualified", by: "Emilia", at: now - 22 * M, source: "app", bot: false },
         { id: "r9", lead_id: "4", kind: "note", text: "Spoke with Maya\n— Eliran · 11.11.2026 09:00", by: "Eliran", at: now - 7 * M, source: "monday", bot: false },
-      ].filter((r) => st.ids ? st.ids.indexOf(r.lead_id) >= 0 : r.at >= st.gte && r.at < st.lt), error: null }; }
+      ].filter((r) => st.ids ? st.ids.indexOf(r.lead_id) >= 0 : (st.gte == null || r.at >= st.gte) && (st.lt == null || r.at < st.lt) && (!st.kinds || st.kinds.indexOf(r.kind) >= 0)), error: null }; }
       if (table === "lead_updates") return { data: [
         { id: "u2", lead_id: "1", kind: "status", text: "New Lead → In conversation", by: "Eliran", at: now - 2 * H, source: "monday", bot: false },
         { id: "u1", lead_id: "1", kind: "note", text: "הליד לחץ על הכפתור", by: "Flow Admin", at: now - 3 * H, source: "monday", bot: true }], error: null };
       return { data: null, error: null };
     };
-    const api = { in(k, v) { st.rep = true; st.ids = v; return api; }, gte(k, v) { st.rep = true; st.gte = v; return api; }, lt(k, v) { st.lt = v; return api; }, range() { return Promise.resolve(res()); }, select() { return api; }, limit() { return Promise.resolve(res()); }, eq(k, v) { st.eqv = v; return api; }, order() { return api; }, maybeSingle() { return Promise.resolve(res()); },
+    const api = { in(k, v) { st.rep = true; if (k === "lead_id") st.ids = v; else st.kinds = v; return api; }, gte(k, v) { st.rep = true; st.gte = v; return api; }, lt(k, v) { st.lt = v; return api; }, range() { return Promise.resolve(res()); }, select() { return api; }, limit() { return Promise.resolve(res()); }, eq(k, v) { st.eqv = v; return api; }, order() { return api; }, maybeSingle() { return Promise.resolve(res()); },
       then(ok, bad) { return Promise.resolve(res()).then(ok, bad); } };
     return api;
   };
