@@ -102,7 +102,7 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           MONDAY_API_TOKEN: ${{ secrets.MONDAY_API_TOKEN }}
           MONDAY_TOKENS: ${{ secrets.MONDAY_TOKENS }}
-          SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://matansharon-a11y.github.io' }}
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://leads.mw.photography,https://matansharon-a11y.github.io' }}
         run: |
           CRON_SECRET="$(printf '%s' "$CRON_SECRET" | LC_ALL=C tr -cd 'A-Za-z0-9')"
           args=()
