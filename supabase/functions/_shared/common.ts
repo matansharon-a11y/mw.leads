@@ -1,10 +1,26 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
+// SITE_ORIGIN may list several addresses, comma-separated (leads.mw.photography and the old github.io one, 20 Dec 2026):
+// each answer names the address the request came from when it's on the list
+const ORIGINS = (Deno.env.get("SITE_ORIGIN") || "*").split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean);
 export const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("SITE_ORIGIN") || "*",
+  "Access-Control-Allow-Origin": ORIGINS[0] || "*",
   "Access-Control-Allow-Headers": "authorization, content-type, x-client-info, apikey",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+// Deno.serve, with the allowed address set to the caller's own when it's on the list
+export function serve(handler: (req: Request) => Response | Promise<Response>) {
+  Deno.serve(async (req) => {
+    const res = await handler(req);
+    const from = (req.headers.get("origin") || "").replace(/\/+$/, "");
+    const allow = ORIGINS.indexOf("*") >= 0 ? "*" : ORIGINS.indexOf(from) >= 0 ? from : ORIGINS[0];
+    const out = new Response(res.body, res);
+    out.headers.set("Access-Control-Allow-Origin", allow);
+    out.headers.set("Vary", "Origin");
+    return out;
+  });
+}
 
 export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });

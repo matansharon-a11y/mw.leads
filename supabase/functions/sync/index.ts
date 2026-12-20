@@ -1,7 +1,7 @@
 // Sync monday's Leads board into the leads table: the same reading and signal rules as
 // Matan's page. Called every minute by pg_cron (x-cron-secret) and by the page's Refresh
 // button / auto-refresh (a signed-in team member).
-import { admin, cors, json, monday, MondayError, ownToken, teamMember } from "../_shared/common.ts";
+import { admin, cors, json, monday, MondayError, ownToken, serve, teamMember } from "../_shared/common.ts";
 import { BOARD, C, SKIP_GROUPS, autoStatus, differs, fromItem, historyRow, historyText, merge, signals, stamp, statusLog, teamName } from "../_shared/signals.js";
 
 // only the columns MWP Leads uses (Follow Up Date's value carries its time)
@@ -10,7 +10,7 @@ const BASIC_FIELDS = `id name created_at group { id } column_values(ids: ${JSON.
 
 function iso(d: Date) { return d.toISOString().slice(0, 10); }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const db = admin();

@@ -1,7 +1,7 @@
 // One press on the lead screen: save the note (if any) and the answer to monday, as the
 // original page's finish(). The note is signed "— Name · date time" and monday's "Last change in
 // MWP Leads" column says who did what and when, so monday shows who really did it.
-import { admin, cors, json, monday, MondayError, ownToken, teamMember } from "../_shared/common.ts";
+import { admin, cors, json, monday, MondayError, ownToken, serve, teamMember } from "../_shared/common.ts";
 import { BOARD, C, LOST, STATUSES, STATUS_GROUP, historyText, israelToUtc, noteHtml, utcToIsrael } from "../_shared/signals.js";
 
 // monday's "Last change in MWP Leads" column: the lead's whole history, newest first (who, when, what).
@@ -22,7 +22,7 @@ function later(p: Promise<unknown>) {
   if (rt && typeof rt.waitUntil === "function") rt.waitUntil(p); else p.catch(() => {});
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const db = admin();
