@@ -420,7 +420,7 @@ const TPL = {
   calTitle: { en: "MW Photo Tours · call with {name}", he: "MW Photo Tours · שיחה עם {name}" },
   calTitleClient: { en: "Call with MW Photo Tours", he: "שיחה עם MW Photo Tours" },
 };
-const SENDER_HE = { Matan: "מתן", Emilia: "אמיליה", Eliran: "אלירן", Jeinna: "ג׳ינה" };
+const SENDER_HE = { Matan: "מתן", Emilia: "אמיליה", Jeinna: "ג׳ינה", Lital: "ליטל" };
 const VAGUE_INTEREST = /not decided|not sure|עוד לא|field guides|newsletter/i;
 function callWhen(ms, lang) {
   const d = new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-GB", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "long" }).format(new Date(ms));
@@ -895,9 +895,9 @@ function errText(e) {
    A lead counts once per person in the period, however many things they did on it. Israel days. */
 // everyone on the team list (filled at sign-in, so new people show up by themselves; Jeinna, 18 Dec 2026),
 // plus people who left: they show only in a period where they did something
-const REP_PAST = ["Eliran", "Roy"];
+const REP_PAST = []; // people who left (Eliran, Roy) are removed from the lists (Jeinna, 20 Dec 2026); their history stays on the leads
 let REP_PEOPLE = ["Jeinna", "Matan", "Emilia"].concat(REP_PAST);
-const REP_HE = { Jeinna: "ג׳ינה", Matan: "מתן", Eliran: "אלירן", Emilia: "אמיליה", Lital: "ליטל", Roy: "רועי" };
+const REP_HE = { Jeinna: "ג׳ינה", Matan: "מתן", Emilia: "אמיליה", Lital: "ליטל" };
 function repName(p) { return L(REP_HE[p] || p, p); }
 async function loadRepPeople() {
   const { data } = await sb.from("team").select("name");
@@ -1121,7 +1121,7 @@ async function loadWhoPeople() {
   if (!isWhoBoss()) { sel.hidden = true; return; }
   const { data } = await sb.from("team").select("name");
   const names = (Array.isArray(data) ? data : []).map((t) => t.name).filter(Boolean);
-  ["Eliran", "Roy"].forEach((p) => { if (names.indexOf(p) < 0) names.push(p); }); // people who left
+  REP_PAST.forEach((p) => { if (names.indexOf(p) < 0) names.push(p); }); // people who left
   sel.innerHTML = '<option value="">' + L("כולם", "Everyone") + '</option>' + names.map((n) => '<option value="' + esc(n) + '">' + esc(repName(n)) + '</option>').join("");
   sel.value = S.who; sel.hidden = false;
 }
