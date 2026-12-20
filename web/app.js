@@ -348,7 +348,7 @@ function renderLead(id, fresh) {
 }
 function closeLead() {
   const id = S.open;
-  if (S.pend && S.pend.id === id) { toast(L("לא נרשם מה קרה בשיחה. בדוח זה יופיע כ״התקשר/ה, בלי תוצאה״.", "You didn't log how the call went. The report shows it as \u201cCalled, no outcome\u201d."), true); clearPend(id); } S.open = null; S.openCopy = null; clearInterval(S.hb); release(id);
+  if (S.pend && S.pend.id === id) { toast(L("לא נרשם מה קרה בשיחה.", "You didn't log how the call went."), true); clearPend(id); } S.open = null; S.openCopy = null; clearInterval(S.hb); release(id);
   try { localStorage.removeItem("mwpl.open"); } catch (_) {}
   $("lead").hidden = true;
   if (!$("report").hidden) { renderReport(); return; } // opened from the report: back to it
@@ -740,7 +740,7 @@ async function sync(manual) {
 
 /* ---------- every way to reach a lead is recorded: Call, WhatsApp, Copy number (Jeinna with Matan's OK, 11 Nov 2026) ----------
    The tap is saved quietly. Back on the lead, it asks "How did it go?" until something is logged
-   (No answer, a status, a note, a call scheduled). Not logged = "Called, no outcome" in the report. */
+   (No answer, a status, a note, a call scheduled). */
 try { S.pend = JSON.parse(localStorage.getItem("mwpl.pend") || "null"); } catch (_) { S.pend = null; }
 function logTap(id, kind) {
   if (!id || !S.me) return;
@@ -1042,25 +1042,20 @@ function renderReport() {
   else {
     const { by, other } = repCount();
     // simple numbers only (Jeinna, 11 Nov 2026): no details, no lists
-    const flags = (p) => by[p].lostBad.length + by[p].noOut.length;
     const won = (p) => [...by[p].fwd.values()].filter((e) => e.base === "Won").length;
     const lost = (p) => new Set(by[p].ch.filter((e) => !e.bulk && e.base === "Lost").map((e) => e.id)).size;
-    const ranked = REP_PEOPLE.filter((p) => REP_PAST.indexOf(p) < 0 || by[p].leads.size > 0).sort((a, b) => by[b].fwd.size - by[a].fwd.size || by[b].calls - by[a].calls || flags(a) - flags(b));
-    const cols = [[L("שיחות", "Calls"), (p) => by[p].calls, ""], [L("התקדמו", "Moved forward"), (p) => by[p].fwd.size, "good"], [L("נרשמו", "Won"), won, "good"], [L("לא רלוונטי", "Lost"), lost, ""], [L("דגלים", "Red flags"), flags, "bad"]];
+    const ranked = REP_PEOPLE.filter((p) => REP_PAST.indexOf(p) < 0 || by[p].leads.size > 0).sort((a, b) => by[b].fwd.size - by[a].fwd.size || by[b].calls - by[a].calls); // no red flags (Jeinna, 21 Dec 2026)
+    const cols = [[L("שיחות", "Calls"), (p) => by[p].calls, ""], [L("התקדמו", "Moved forward"), (p) => by[p].fwd.size, "good"], [L("נרשמו", "Won"), won, "good"], [L("לא רלוונטי", "Lost"), lost, ""]];
     h += '<div class="rtab"><table><thead><tr><th></th>' + cols.map((c) => '<th>' + c[0] + '</th>').join("") + '</tr></thead><tbody>' +
       ranked.map((p) => '<tr><th>' + esc(repName(p)) + '</th>' + cols.map((c) => { const v = c[1](p);
-        // a person's red flags number opens the list of them (Jeinna, 12 Nov 2026)
-        const cell = c[1] === flags && v ? '<button type="button" class="rflag' + (R.flags === p ? " on" : "") + '" data-flags="' + p + '" aria-expanded="' + (R.flags === p) + '">' + v + '</button>' : v;
-        return '<td class="' + (v ? c[2] : "zero") + '">' + cell + '</td>'; }).join("") + '</tr>').join("") +
+        return '<td class="' + (v ? c[2] : "zero") + '">' + v + '</td>'; }).join("") + '</tr>').join("") +
       '</tbody></table></div>';
-    if (R.flags && flags(R.flags)) h += flagList(R.flags, by[R.flags]);
     // what each number means, one short line each (Jeinna, 11 Nov 2026)
     const legend = [
       [L("שיחות", "Calls"), L("לחיצות על להתקשר, וואטסאפ, העתקת מספר ולא ענה", "Taps on Call, WhatsApp, Copy number and No answer"), ""],
       [L("התקדמו", "Moved forward"), L("לידים שעברו קדימה: בשיחה, מתאים, נשלחה הצעה, התחייב/ה או נרשם/ה", "Leads moved ahead: In conversation, Qualified, Offer sent, Committed or Won"), "good"],
       [L("נרשמו", "Won"), L("לידים שנרשמו", "Leads who signed up"), "good"],
-      [L("לא רלוונטי", "Lost"), L("לידים שסומנו לא רלוונטי", "Leads marked Lost"), ""],
-      [L("דגלים", "Red flags"), L("פעמים שדילגו על שלב:<br>• סימנו ליד כלא רלוונטי בלי שאף אחד ניסה ליצור איתו קשר<br>• התקשרו או שלחו הודעה, ולא כתבו מה קרה", "Times someone skipped a step:<br>• Marked a lead Lost before anyone tried to reach them<br>• Called or messaged a lead, but didn't write what happened"), "bad"]];
+      [L("לא רלוונטי", "Lost"), L("לידים שסומנו לא רלוונטי", "Leads marked Lost"), ""]];
     // hidden until asked: a small table of what each number means
     h += '<details class="rleg"><summary>' + L("מה המספרים אומרים?", "What do the numbers mean?") + '</summary><table>' +
       legend.map((x) => '<tr><th class="' + x[2] + '">' + x[0] + '</th><td>' + x[1] + '</td></tr>').join("") +
@@ -1068,21 +1063,6 @@ function renderReport() {
       '</table><p>' + L("מ-1.11.2026, שעון ישראל.", "From 1 Nov 2026, Israel time.") + '</p></details>';
   }
   $("repBody").innerHTML = h;
-}
-// one person's red flags, newest first, each in plain words with the lead it's about
-function flagList(who, p) {
-  const tapHe = { whatsapp: "פתח/ה וואטסאפ", copy: "העתיק/ה את המספר" }, tapEn = { whatsapp: "Opened WhatsApp", copy: "Copied the number" };
-  const items = p.lostBad.map((e) => ({ id: e.id, at: e.at, t: e.why === "notry"
-      ? L("סימן/ה לא רלוונטי, אבל אף אחד לא התקשר או שלח לליד הודעה לפני כן.", "Marked Lost, but nobody had called or messaged this lead before.")
-      : L("סימן/ה לא רלוונטי בלי לבחור סיבה, ואחרי " + (e.na || 0) + " פעמים לא ענה בלבד (צריך 3).", "Marked Lost without picking a reason, after only " + (e.na || 0) + " No answer" + (e.na === 1 ? "" : "s") + " (3 are needed)."),
-      m: e.monday ? L("השינוי נעשה ב-monday", "Changed in monday") : "" }))
-    .concat(p.noOut.map((e) => ({ id: e.id, at: e.at,
-      t: L((tapHe[e.kind] || "לחץ/ה להתקשר") + ", ולא כתב/ה מה קרה בתוך 3 שעות.", (tapEn[e.kind] || "Tapped Call") + ", but didn't write what happened within 3 hours."), m: "" })))
-    .sort((a, b) => b.at - a.at);
-  return '<div class="rflags"><div class="rfh"><b>' + L("הדגלים של ", "Red flags: ") + esc(repName(who)) + ' (' + items.length + ')</b>' +
-    '<button type="button" class="rfx" data-flags="' + who + '" aria-label="' + L("סגירה", "Close") + '">✕</button></div><ol>' +
-    items.map((x) => '<li>' + leadLink(x.id) + '<span class="rft">' + esc(when(x.at)) + (x.m ? " · " + x.m : "") + '</span><span class="rfw">' + x.t + '</span></li>').join("") +
-    '</ol><p>' + L("לחיצה על שם הליד פותחת אותו.", "Tap a lead's name to open it.") + '</p></div>';
 }
 // how many leads were moved to each status, in the board's order; statuses nobody moved to are left out
 function stGrid(to) {
@@ -1097,7 +1077,6 @@ $("report").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.r === "close") return closeReport();
   if (b.dataset.r === "retry") { R.key = ""; return loadReport(); }
-  if (b.dataset.flags) { R.flags = R.flags === b.dataset.flags ? "" : b.dataset.flags; return renderReport(); }
   if (b.dataset.mode) { R.mode = b.dataset.mode; R.day = null; R.open = {}; renderReport(); return loadReport(); }
   if (b.dataset.step) return repStep(+b.dataset.step);
   if (b.dataset.who) { R.open[b.dataset.who] = !R.open[b.dataset.who]; return renderReport(); }
