@@ -403,7 +403,7 @@ function enterFocus(id) {
   render(); window.scrollTo(0, 0);
 }
 /* ---------- follow-up calls: schedule, invite, done ---------- */
-// TEMPLATES ARE DRAFTS until Matan approves them (customer-facing). Placeholders: {first} {name} {sender} {when} {about}
+// Client message templates (approved, Jeinna 21 Dec 2026). Placeholders: {first} {name} {sender} {when} {about}
 const TPL = {
   wa: {
     en: "Hi {first},\nIt's {sender} from MW Photo Tours. As we agreed, let's talk by phone on {when}{about}.\nIf another time works better, just reply here and we'll find one.\nSpeak soon,\n{sender}",
@@ -535,7 +535,7 @@ function previewDialog() {
   $("pvSubj").textContent = L("נושא: ", "Subject: ") + mailSubject(l, lang);
   $("pvMail").innerHTML = mailHtml(l, lang);
   $("pvMailBtns").innerHTML = '<button type="button" class="soft" data-act="copysubj">' + L("העתקת הנושא", "Copy subject") + '</button><button type="button" class="soft" data-act="copymail">' + L("העתקת המייל", "Copy email") + '</button>';
-  $("pvTip").textContent = L("מדביקים את המייל בגוף הודעה חדשה ב-Gmail. הטקסטים הם טיוטה עד שמתן מאשר.", "Paste the email into the body of a new Gmail message. These texts are drafts until Matan approves them.");
+  $("pvTip").textContent = L("מדביקים את המייל בגוף הודעה חדשה ב-Gmail.", "Paste the email into the body of a new Gmail message.");
   $("pvClose").textContent = L("סגירה", "Close");
   $("prevDlg").hidden = false;
 }
