@@ -143,7 +143,8 @@ function release(id) { if (id) sb.rpc("release_lead", { p_id: id }).then(() => {
 const NOT_PEOPLE = ["Claude", "Automation", "monday automation", "Flow Admin", ""];
 function isPerson(by) { return NOT_PEOPLE.indexOf(String(by || "")) < 0; }
 const CLAUDE_RE = /\(\d{1,2}\.\d{1,2}(\.\d{2,4})?, ?Claude/;
-const AUTO_TXT = /^(נשלח אוטומטית|הליד לחץ|הליד חזר|התעניינות קודמת|הליד ביקש בטופס)/;
+// "נשלחה אוטומטית" too: the WhatsApp automation writes it that way, and it isn't someone handling the lead (Jeinna, 21 Dec 2026)
+const AUTO_TXT = /^(נשלחה? אוטומטית|הליד לחץ|הליד חזר|התעניינות קודמת|הליד ביקש בטופס)/;
 function histWho(h, all) {
   const t = String(h.text || "");
   if (h.bot || h.by === "Flow Admin" || h.by === "monday automation" || AUTO_TXT.test(t)) return L("אוטומציה", "Automation");

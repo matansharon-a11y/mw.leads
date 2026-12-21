@@ -22,7 +22,7 @@ export const CB_RE = /^הליד לחץ/; // the update monday gets when a lead c
 export const META_RE = /ביקש\/?ה? שנחזור בטלפון|בטלפון\?: ?כן|ביקש בטופס של Meta|call you\?: ?(?!email)\S/i;
 export const NA_RE = /^(no answer|לא ענ)/i;
 export const RET_RE = /^הליד חזר|התעניינות קודמת|lead returned/i;
-export const AUTO_RE = /^נשלח אוטומטית/;
+export const AUTO_RE = /^נשלחה? אוטומטית/; // also "נשלחה אוטומטית", the WhatsApp automation's wording (Jeinna, 21 Dec 2026)
 // the note an automation writes (under Matan's monday account) when a Meta lead asks to be called:
 // it's the call request itself, not someone handling the lead (Jeinna, 12 Nov 2026)
 export const ASK_RE = /^הליד ביקש בטופס/;
