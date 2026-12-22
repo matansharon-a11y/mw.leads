@@ -1193,16 +1193,20 @@ async function loadMeta() {
 }
 async function start(user) {
   S.user = user;
-  $("signin").hidden = true; $("home").hidden = false;
+  // a lead that was open before a refresh (or named by a link from MWP Desk) opens again. Until it's ready the screen
+  // says so, instead of showing the list for a moment first (Jeinna, 22 Dec 2026: the list flashed, then the lead)
+  let was = null; try { was = localStorage.getItem("mwpl.open"); } catch (_) {}
+  const showList = () => { $("lead").hidden = true; $("home").hidden = false; };
+  $("signin").hidden = true;
+  if (was) { $("home").hidden = true; $("leadBody").innerHTML = '<div class="opening" role="status">' + L("פותחים את הליד…", "Opening the lead…") + '</div>'; $("lead").hidden = false; }
+  else $("home").hidden = false;
   showPw(false);
   const { data: me } = await sb.from("team").select("name,email,can_delete").eq("email", (user.email || "").toLowerCase()).maybeSingle();
   S.me = me || null;
-  if (!me) { S.dbReady = true; banner(L("המייל הזה לא ברשימת הצוות.", "This email isn't on the team list."), ""); render(); return; }
+  if (!me) { showList(); S.dbReady = true; banner(L("המייל הזה לא ברשימת הצוות.", "This email isn't on the team list."), ""); render(); return; }
   try { S.inFocus = localStorage.getItem("mwpl.focus") === "__calls" ? "__calls" : null; } catch (_) {} // only the Follow-ups tab is remembered
   await Promise.all([loadAll(), loadMeta(), loadLocks(), loadRepPeople(), loadWhoPeople(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
   if (S.ownKey === false) showKeyGuide(false); // no own monday key yet: the guide covers the app until it's added
-  // a lead that was open before a refresh opens again
-  let was = null; try { was = localStorage.getItem("mwpl.open"); } catch (_) {}
   const where = loadWhere();
   if (where && where.q) { S.q = where.q; $("q").value = where.q; }
   render();
@@ -1211,6 +1215,7 @@ async function start(user) {
     await openLead(was);
     if (where) { S.listY = where.y || 0; if (S.open === was) $("lead").scrollTop = where.ly || 0; }
   } else if (was) { try { localStorage.removeItem("mwpl.open"); } catch (_) {} }
+  if (was && S.open !== was) { showList(); render(); if (where) window.scrollTo(0, where.y || 0); } // it couldn't open (gone, or someone else has it): the list
   sb.channel("leads-live")
     .on("postgres_changes", { event: "*", schema: "public", table: "leads" }, (p) => {
       if (p.eventType === "DELETE") { S.leads.delete(p.old.id); } else if (p.new) { S.leads.set(p.new.id, fromRow(p.new)); }

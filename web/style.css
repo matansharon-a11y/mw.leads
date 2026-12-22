@@ -1,4 +1,6 @@
 /* Copied from Matan's MWP Leads page, unchanged, then the sign-in screen at the end. */
+/* while a lead reopens (a refresh, or a link from MWP Desk): a quiet line instead of the list flashing first */
+.opening{padding:56px 0;text-align:center;color:var(--muted);font-size:17px}
 /* Layout: two screens. Screen 1 is a plain list of names, each with one round Call button. Screen 2 is one lead: a giant Call button, a note box and a grid of big coloured answer buttons. */
 :root{
   color-scheme:light;
