@@ -89,6 +89,7 @@
   </div>
   <div class="toast" id="toast" hidden><div></div></div>
 </div>
+<script>/* a link from MWP Desk can name a lead (?lead=ID): it opens on that lead, the same way a lead reopens after a refresh (Jeinna, 22 Dec 2026) */(function(){try{var q=new URLSearchParams(location.search),id=q.get("lead");if(!id)return;localStorage.setItem("mwpl.open",id);q.delete("lead");var s=q.toString();history.replaceState(null,"",location.pathname+(s?"?"+s:"")+location.hash);}catch(e){}})();</script>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>
 </body>
