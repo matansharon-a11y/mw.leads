@@ -984,12 +984,15 @@ async function loadReport() {
 // - Cleanup: 5+ changes to the same status by one person within 10 minutes. Shown apart, out of the score.
 const FORWARD = ["In conversation", "Qualified", "Offer sent", "Committed", "Won"];
 const NA_RE = /^(No answer|לא ענה)/;
+// "no answer" typed as a note instead of pressing the button (Jeinna, 23 Dec 2026). It counts as a call only when that
+// person has no call already counted on the lead in the 3 hours before, so nobody's call is counted twice.
+const NA_TYPED = /אין מענה|לא היה מענה|לא (ענה|ענתה|ענו|עונה|עונים)|מנוי (ה)?לא זמין|^\s*לא זמינ?ה?[\s.,!]*$|מענה (ה)?קולי|תא קולי|(פלאפון|טלפון|נייד) (שלו |שלה |היה )?כבוי|did(n't| not) answer|not answering|voice ?mail/i;
 function isTry(x, hist) {
   if (REP_PEOPLE.indexOf(histWho(x, hist)) < 0) return false;
   return x.kind === "tap" || x.kind === "call" || x.kind === "note";
 }
 function repCount() {
-  const by = {}, other = {}, seen = {}, lead = {};
+  const by = {}, other = {}, seen = {}, lead = {}, called = {}; // called: the last call counted, per person and lead
   REP_PEOPLE.forEach((p) => { by[p] = { leads: new Map(), notes: 0, calls: 0, logged: 0, taps: [], sched: 0, fwd: new Map(), lostOk: 0, lostBad: [], clean: [], ch: [] }; });
   (R.rows || []).forEach((h) => { (lead[h.lead_id] = lead[h.lead_id] || []).push(h); });
   (R.rows || []).forEach((h) => {
@@ -1002,9 +1005,10 @@ function repCount() {
       const k = h.lead_id + "|" + who + "|" + to;
       if (seen[k] && Math.abs(seen[k] - at) < 300000) return; seen[k] = at;
       p.ch.push({ id: h.lead_id, at, to, base: to.replace(/\s*\(.*\)$/, ""), src: h.source });
-    } else if (h.kind === "tap") { p.calls++; p.taps.push({ id: h.lead_id, at, kind: h.text }); }
+    } else if (h.kind === "tap") { p.calls++; called[who + "|" + h.lead_id] = at; p.taps.push({ id: h.lead_id, at, kind: h.text }); }
     else if (h.kind === "call") { if (h.text !== "done") p.sched++; else p.logged++; }
-    else { p.notes++; p.logged++; if (NA_RE.test(unsignNote(h.text))) p.calls++; }
+    else { p.notes++; p.logged++; const n = unsignNote(h.text), ck = who + "|" + h.lead_id;
+      if (NA_RE.test(n) || (NA_TYPED.test(n) && !(called[ck] && at - called[ck] < 108e5))) { p.calls++; called[ck] = at; } }
     const was = p.leads.get(h.lead_id);
     if (!was || was.at <= at) p.leads.set(h.lead_id, { at, kind: h.kind, text: h.kind === "status" ? to : h.kind === "call" ? h.text : h.kind === "tap" ? h.text : String(h.text || ""), n: (was ? was.n : 0) + 1 });
     else was.n++;
@@ -1071,7 +1075,7 @@ function renderReport() {
       '</tbody></table></div>';
     // what each number means, one short line each (Jeinna, 11 Nov 2026)
     const legend = [
-      [L("שיחות", "Calls"), L("לחיצות על להתקשר, וואטסאפ, העתקת מספר ולא ענה", "Taps on Call, WhatsApp, Copy number and No answer"), ""],
+      [L("שיחות", "Calls"), L("לחיצות על להתקשר, וואטסאפ, העתקת מספר ולא ענה, והערות שכתוב בהן שלא ענו", "Taps on Call, WhatsApp, Copy number and No answer, and notes saying there was no answer"), ""],
       [L("התקדמו", "Moved forward"), L("לידים שעברו קדימה: בשיחה, מתאים, נשלחה הצעה, התחייב/ה או נרשם/ה", "Leads moved ahead: In conversation, Qualified, Offer sent, Committed or Won"), "good"],
       [L("נרשמו", "Won"), L("לידים שנרשמו", "Leads who signed up"), "good"],
       [L("לא רלוונטי", "Lost"), L("לידים שסומנו לא רלוונטי", "Leads marked Lost"), ""]];
