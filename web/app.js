@@ -159,8 +159,8 @@ function fgLead(l) {
   const i = String(l.interest || "").trim();
   return /field guides? sample/i.test(i) || (!i && /field guides? pop/i.test(String(l.source || "")));
 }
-// which section (and tab) a lead is in: 0 Call first, 1 In progress, 2 Old, 3 Done today, 4 Call later, 5 Field Guides
-function secFor(l, f) { return l.status === "Future" ? 4 : f.fg && !f.done ? 5 : f.g; }
+// which section (and tab) a lead is in: 0 Call first, 1 In progress, 2 Old, 3 Done today, 4 Call later, 5 Field Guides, 6 Lost
+function secFor(l, f) { return l.status === "Lost" ? 6 : l.status === "Future" ? 4 : f.fg && !f.done ? 5 : f.g; }
 function facts(l) {
   /* Order: 1 asked us to call (Meta form in the past week, or the email button), 2 came back again, 3 new by date (past week, never contacted), 4 follow-up due. Old = New Lead for over two weeks. */
   const now = Date.now(), t0 = dayStart(), noteAt = (l.last && isPerson(l.last.by) && !AUTO_TXT.test(l.last.t || "") && l.last.at) || 0, W = 7 * 864e5; // a note by Claude or an automation isn't contact
@@ -178,6 +178,7 @@ function facts(l) {
   if (f.na >= 3) f.tier = 0;
   // Field Guides sample leads are never priority: they get their own tab at the end (Jeinna, 11 Dec 2026)
   f.fg = fgLead(l);
+  if (l.status === "Lost") { f.done = f.due = false; f.tier = 0; } // Lost has its own tab, never "Done today" (Jeinna, 23 Dec 2026)
   if (f.fg) f.tier = 0;
   f.old = !f.tier && l.status === "New Lead" && (l.created || 0) < now - 14 * 864e5;
   f.score = f.tier ? (5 - f.tier) * 1000 + (f.cbE ? 500 : 0) - f.na * 10 : 0;
@@ -213,7 +214,7 @@ function searchTerms(q) {
 function rows() {
   const q = S.q.trim().toLowerCase(), out = [], alts = q ? searchTerms(q) : null;
   S.leads.forEach((l) => {
-    if (l.status === "Won" || l.status === "Lost") return;
+    if (l.status === "Won") return;
     if (S.who && !(S.whoIds && S.whoIds.has(l.id))) return; // Jeinna's person filter
     const hay = q ? [l.name, l.phone, l.email, l.interest, l.about, l.source].join(" ").toLowerCase() : "";
     const show = q ? alts.some((a) => hay.indexOf(a) >= 0) : true;
@@ -222,11 +223,26 @@ function rows() {
   out.sort((a, b) => a._f.g - b._f.g || b._f.score - a._f.score || (b.created || 0) - (a.created || 0));
   return out;
 }
+/* ---------- Lost tab (Jeinna, 23 Dec 2026): who marked the lead Lost, when and why, from its history ---------- */
+S.lost = new Map();
+function lostRow(h) {
+  const m = /→\s*Lost\s*(?:\((.+)\))?\s*$/.exec(h.text || ""); if (!m) return;
+  const was = S.lost.get(h.lead_id), at = +h.at || 0;
+  // the same change can be there twice (from this app and from monday's log): keep the reason
+  if (was && was.at > at) { if (!was.why && m[1] && was.at - at < 3e5) was.why = m[1]; return; }
+  S.lost.set(h.lead_id, { at, by: h.by || "", why: m[1] || (was && at - was.at < 3e5 ? was.why : "") });
+}
+async function loadLost() {
+  const { data } = await sb.from("lead_updates").select("lead_id,text,by,at").eq("kind", "status").like("text", "%→ Lost%").order("at", { ascending: false }).limit(1000);
+  if (Array.isArray(data)) { data.forEach(lostRow); draw(); }
+}
+function lostAt(l) { return (S.lost.get(l.id) || {}).at || l.changedAt || l.created || 0; }
+function lostWhyText(l) { const w = (S.lost.get(l.id) || {}).why, r = w && LOST.find((x) => x[0] === w); return r ? L(r[1] || r[0], r[0]) : w || ""; }
 function rowHtml(l, callRow) {
   const f = l._f, s = f.old ? { c: "na" } : (STM[l.status] || { c: "future" }), e = tel(l.phone), w = why(l, f);
   const k = lockOf(l.id);
-  const line = k ? "🔒 " + k.by_name + L(" עובד/ת על הליד", " is working on this lead") : callRow ? "📞 " + callShort(l.fuAt, l.fuHasTime) + (callLate(l) ? L(" · עבר הזמן", " · overdue") : "") : S.q.trim() && l.interest ? l.interest : f.done ? L("טופל היום", "Done today") : (w || l.interest || l.source || "");
-  const st = stampText(l);
+  const line = k ? "🔒 " + k.by_name + L(" עובד/ת על הליד", " is working on this lead") : callRow ? "📞 " + callShort(l.fuAt, l.fuHasTime) + (callLate(l) ? L(" · עבר הזמן", " · overdue") : "") : l.status === "Lost" ? [lostWhyText(l), l.interest].filter(Boolean).join(" · ") : S.q.trim() && l.interest ? l.interest : f.done ? L("טופל היום", "Done today") : (w || l.interest || l.source || "");
+  const lo = l.status === "Lost" && S.lost.get(l.id), st = lo ? "✎ " + lo.by + " · " + when(lo.at) : stampText(l);
   const cls = callRow ? (callLate(l) ? " callrow late" : iso(l.fuAt) === iso(Date.now()) ? " callrow today" : " callrow") : "";
   return '<div class="row' + cls + (f.top && w && !k && !callRow ? " hot" : "") + (f.done ? " done" : "") + (k ? " locked" : "") + '" data-id="' + esc(l.id) + '">' +
     '<button type="button" class="open" data-act="open"><span class="av st-' + s.c + '">' + esc((l.name || "?").trim().charAt(0).toUpperCase()) + '</span>' +
@@ -251,7 +267,7 @@ function render() {
   $("focusHead").hidden = !callsMode;
   $("later").hidden = true; // Call later is its own section (and tab) at the end of the list
   // one long list with every section, as before; the tabs are shortcuts that jump to a section
-  const names = TABS(), all = [0, 0, 0, 0, 0, 0];
+  const names = TABS(), all = [0, 0, 0, 0, 0, 0, 0];
   r.forEach((l) => { all[l._t]++; });
   $("tabwrap").hidden = searching || !S.leads.size;
   if (!searching) {
@@ -269,14 +285,14 @@ function render() {
     list.innerHTML = r.length ? r.map((l) => rowHtml(l, true)).join("") : '<div class="empty">' + L("אין כרגע פולואפים. קובעים שיחת המשך מתוך ליד.", "No follow-ups yet. Schedule a follow-up call from inside a lead.") + '</div>';
     render.h = ""; return;
   }
-  const cnt = [0, 0, 0, 0, 0, 0];
+  const cnt = [0, 0, 0, 0, 0, 0, 0];
   r.forEach((l) => { cnt[l._t]++; });
   if (!r.length) {
     list.innerHTML = '<div class="empty">' + (S.leads.size ? L("אין כאן אף אחד.", "Nobody here.") : (S.syncing ? L("מביאים את הלידים…", "Getting your leads…") : L("אין עדיין לידים.", "No leads yet."))) + '</div>';
     render.h = ""; return;
   }
   let html = "", g0 = -1;
-  r.sort((a, b) => ORDER.indexOf(a._t) - ORDER.indexOf(b._t));
+  r.sort((a, b) => ORDER.indexOf(a._t) - ORDER.indexOf(b._t) || (a._t === 6 ? lostAt(b) - lostAt(a) : 0)); // Lost: newest first
   r.forEach((l) => {
     // with the tabs on top, a section starts with a thin line (its name is read out, not shown twice)
     if (l._t !== g0) {
@@ -362,7 +378,9 @@ function closeLead() {
   const before = S.openSec, after = id ? secOf(id) : null, l = id && S.leads.get(id);
   if (l && before !== after) {
     const name = l.name || "", back = S.listY || 0;
-    if (after === null) toast(name + L(" יצא/ה מהרשימה (", " left the list (") + (STM[l.status] ? L(STM[l.status].he, l.status) : l.status) + ")", false, { label: L("לפתוח שוב", "Open again"), go: () => openLead(id) });
+    // marked Lost: say so, but stay where you are in the list (the Lost tab is at the very end)
+    if (after === 6) toast(name + L(" עבר/ה ל״", " moved to \u201c") + secName(6) + L("״", "\u201d"), false, { label: L("לפתוח שוב", "Open again"), go: () => openLead(id) });
+    else if (after === null) toast(name + L(" יצא/ה מהרשימה (", " left the list (") + (STM[l.status] ? L(STM[l.status].he, l.status) : l.status) + ")", false, { label: L("לפתוח שוב", "Open again"), go: () => openLead(id) });
     else {
       requestAnimationFrame(() => {
         const row = document.querySelector('#list .row[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
@@ -375,16 +393,16 @@ function closeLead() {
     }
   }
 }
-// which list section a lead is in right now (null: not listed, e.g. Won, Lost, Future)
+// which list section a lead is in right now (null: not listed, e.g. Won)
 function secOf(id) {
   const l = S.leads.get(id);
-  if (!l || l.status === "Won" || l.status === "Lost") return null;
+  if (!l || l.status === "Won") return null;
   return secFor(l, facts(l));
 }
-function TABS() { return [L("להתקשר קודם", "Call first"), L("בתהליך", "In progress"), L("ישנים, עוד לא חזרנו אליהם", "Old, never called"), L("טופלו היום", "Done today"), L("לחזור אליהם אחר כך", "Call later"), L("דוגמית מדריכי שטח", "Field Guides")]; }
+function TABS() { return [L("להתקשר קודם", "Call first"), L("בתהליך", "In progress"), L("ישנים, עוד לא חזרנו אליהם", "Old, never called"), L("טופלו היום", "Done today"), L("לחזור אליהם אחר כך", "Call later"), L("דוגמית מדריכי שטח", "Field Guides"), L("לא רלוונטי", "Lost")]; }
 function secName(g) { return TABS()[g]; }
 // the order of the tabs and the sections: Old, never called comes last (Jeinna, 10 Nov 2026)
-const ORDER = [0, 1, 4, 3, 2, 5]; // Call first, In progress, Call later, (Follow-ups), Done today, Old never called, Field Guides
+const ORDER = [0, 1, 4, 3, 2, 5, 6]; // Call first, In progress, Call later, (Follow-ups), Done today, Old never called, Field Guides, Lost
 async function loadHist(id) {
   const { data } = await sb.from("lead_updates").select("*").eq("lead_id", id).order("at", { ascending: false }).limit(40);
   if (S.open !== id) return;
@@ -587,7 +605,7 @@ async function callDone() {
 // the follow-up date the automation sets (no time) on the day a lead comes in isn't a booked call:
 // that lead belongs in Call first (Jeinna, 12 Nov 2026)
 function autoFu(l) { return !l.fuHasTime && !!l.created && iso(l.fuAt) === iso(l.created); }
-function isCall(l) { return !!l.fuAt && l.fuState !== "Done" && l.fuState !== "Lost" && !autoFu(l); }
+function isCall(l) { return !!l.fuAt && l.status !== "Lost" && l.fuState !== "Done" && l.fuState !== "Lost" && !autoFu(l); }
 
 /* ---------- delete a lead (here and in monday), after "Are you sure?" ---------- */
 const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
@@ -1205,7 +1223,7 @@ async function start(user) {
   S.me = me || null;
   if (!me) { showList(); S.dbReady = true; banner(L("המייל הזה לא ברשימת הצוות.", "This email isn't on the team list."), ""); render(); return; }
   try { S.inFocus = localStorage.getItem("mwpl.focus") === "__calls" ? "__calls" : null; } catch (_) {} // only the Follow-ups tab is remembered
-  await Promise.all([loadAll(), loadMeta(), loadLocks(), loadRepPeople(), loadWhoPeople(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
+  await Promise.all([loadAll(), loadMeta(), loadLocks(), loadRepPeople(), loadWhoPeople(), loadLost(), fn("act", { keycheck: true }).then((j) => { S.ownKey = j.own !== false; }, () => {})]);
   if (S.ownKey === false) showKeyGuide(false); // no own monday key yet: the guide covers the app until it's added
   const where = loadWhere();
   if (where && where.q) { S.q = where.q; $("q").value = where.q; }
@@ -1228,6 +1246,7 @@ async function start(user) {
       draw();
     })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_updates" }, (p) => {
+      if (p.new && p.new.kind === "status") { lostRow(p.new); draw(); }
       if (p.new && p.new.lead_id === S.open && !S.hist.some((h) => h.id === p.new.id)) {
         S.hist.unshift(p.new); S.hist.sort((a, b) => b.at - a.at); renderHist();
       }

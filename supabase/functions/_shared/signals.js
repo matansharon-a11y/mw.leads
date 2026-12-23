@@ -8,8 +8,8 @@ export const C = {
   interest: "text_mm5m935t", about: "long_text_mm5mtfrr", lang: "color_mm65s7rd", fu: "color_mm5mczpc",
   fuDate: "date_mm5mqtxx", lost: "color_mm8menag", who: "text_mm8z41wf",
 };
-// Newsletter · Field Guides pop-up, Lost, Won
-export const SKIP_GROUPS = ["group_mm8f26v7", "group_mm5mhqhp", "group_mm5m96pr"];
+// Newsletter · Field Guides pop-up, Won. Lost stays in the list since 23 Dec 2026: it has its own tab (Jeinna)
+export const SKIP_GROUPS = ["group_mm8f26v7", "group_mm5m96pr"];
 export const STATUSES = ["New Lead", "In conversation", "Qualified", "Offer sent", "Committed", "Won", "Future", "Lost"];
 export const LOST = ["Price", "Dates", "Not a fit", "No response", "Other"];
 // each status has its own group on the Leads board; a status change moves the lead there too (Jeinna, 10 Nov 2026)

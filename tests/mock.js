@@ -13,6 +13,8 @@
     { id: "9", name: "Date Only", status: "In conversation", phone: "0541112299", created: now - 9 * D, fu_at: now + 3 * D, fu_has_time: false, fu_state: "Follow-Up",
       details: [{ t: "Interested in (Form from Website)", v: "Japan winter" }, { t: "Status", v: "In conversation" }, { t: "Email", v: "date.only@example.com" }, { t: "Lead Source", v: "Facebook" }, { t: "Follow Up", v: "Follow-Up" }, { t: "Follow Up Date", v: "2026-11-13" }, { t: "General Notes", v: "Asked about February.\nPrefers WhatsApp." }, { t: "Form Language", v: "English" }, { t: "UTM", v: "fb / paid / japan" }, { t: "Receive updates", v: "✓" }] },
     { id: "6", name: "Won Person", status: "Won", phone: "0541112234", created: now - 40 * D },
+    { id: "l1", name: "Lost Older", status: "Lost", phone: "0541112255", interest: "Pallas's cats", created: now - 9 * D, fu_at: now + D, fu_has_time: true, fu_state: "Follow-Up" },
+    { id: "l2", name: "Lost Newest", status: "Lost", phone: "0541112256", interest: "Brown bear", created: now - 3 * D, last_t: "Too expensive", last_at: now - H, last_by: "Emilia" },
     { id: "7", name: "Back Again", status: "Offer sent", phone: "0541112235", created: now - 50 * D, ret: now - D },
     { id: "8", name: "New Today", status: "New Lead", phone: "0541112236", created: day.getTime() + 1000, na: 3 },
     { id: "fg1", name: "Sample Reader", status: "New Lead", phone: "0541112299", email: "reader@example.com", source: "Field Guides pop-up", interest: "Field Guides sample", created: now - 1 * D },
@@ -66,11 +68,14 @@
         { id: "r9", lead_id: "4", kind: "note", text: "Spoke with Maya\n— Eliran · 11.11.2026 09:00", by: "Eliran", at: now - 7 * M, source: "monday", bot: false },
       ].filter((r) => st.ids ? st.ids.indexOf(r.lead_id) >= 0 : (st.gte == null || r.at >= st.gte) && (st.lt == null || r.at < st.lt) && (!st.kinds || st.kinds.indexOf(r.kind) >= 0)), error: null }; }
       if (table === "lead_updates") return { data: [
+        { id: "lm2", lead_id: "l2", kind: "status", text: "New Lead → Lost", by: "Emilia", at: now - H + 60000, source: "monday", bot: false },
+        { id: "la2", lead_id: "l2", kind: "status", text: "New Lead → Lost (Price)", by: "Emilia", at: now - H, source: "app", bot: false },
+        { id: "la1", lead_id: "l1", kind: "status", text: "Qualified → Lost (Dates)", by: "Matan", at: now - 2 * D, source: "app", bot: false },
         { id: "u2", lead_id: "1", kind: "status", text: "New Lead → In conversation", by: "Eliran", at: now - 2 * H, source: "monday", bot: false },
         { id: "u1", lead_id: "1", kind: "note", text: "הליד לחץ על הכפתור", by: "Flow Admin", at: now - 3 * H, source: "monday", bot: true }], error: null };
       return { data: null, error: null };
     };
-    const api = { in(k, v) { st.rep = true; if (k === "lead_id") st.ids = v; else st.kinds = v; return api; }, gte(k, v) { st.rep = true; st.gte = v; return api; }, lt(k, v) { st.lt = v; return api; }, range() { return Promise.resolve(res()); }, select() { return api; }, limit() { return Promise.resolve(res()); }, eq(k, v) { st.eqv = v; return api; }, order() { return api; }, maybeSingle() { return Promise.resolve(res()); },
+    const api = { like() { return api; }, in(k, v) { st.rep = true; if (k === "lead_id") st.ids = v; else st.kinds = v; return api; }, gte(k, v) { st.rep = true; st.gte = v; return api; }, lt(k, v) { st.lt = v; return api; }, range() { return Promise.resolve(res()); }, select() { return api; }, limit() { return Promise.resolve(res()); }, eq(k, v) { st.eqv = v; return api; }, order() { return api; }, maybeSingle() { return Promise.resolve(res()); },
       then(ok, bad) { return Promise.resolve(res()).then(ok, bad); } };
     return api;
   };
