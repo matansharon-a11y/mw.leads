@@ -1,0 +1,5 @@
+# The function checks its own callers (team sign-in), like act and sync.
+project_id = "mw-leads"
+
+[functions.contacts]
+verify_jwt = false

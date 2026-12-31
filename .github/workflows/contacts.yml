@@ -1,0 +1,24 @@
+# The `contacts` function only (Contacts page). It never touches the database, the secrets, the team list, `act` or `sync`.
+name: Deploy contacts function
+on:
+  push:
+    branches: [main]
+    paths: ["contacts-app/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contacts:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: ${{ vars.SUPABASE_PROJECT_REF || 'jbrnqjwzvtquihbblbpv' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+      - name: Deploy only `contacts`
+        run: |
+          cp -r supabase/functions/_shared contacts-app/supabase/functions/_shared
+          supabase functions deploy contacts --project-ref "$REF" --use-api --workdir contacts-app

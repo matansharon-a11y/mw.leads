@@ -1,0 +1,22 @@
+/* Contacts tab. Uses MWP Leads' own colours and buttons (style.css), so it follows the app, light or dark */
+.ct-sw{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:16px;padding:4px;margin-bottom:12px}
+.ct-sw button{min-height:46px;border:none;border-radius:13px;background:transparent;font-weight:700;color:var(--muted)}
+.ct-sw button.on{background:var(--ink);color:var(--ink-fg)}
+#home.ct-on>.col>*:not(.hd):not(.ct-sw):not(#ct):not(.who){display:none!important}
+#home:not(.ct-on) #ct{display:none}
+.ct-tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:10px 0 12px;scrollbar-width:none}
+.ct-tabs button{flex:none;border:none;border-bottom:3px solid transparent;background:none;min-height:46px;padding:0 12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.ct-tabs button.on{color:var(--fg);border-color:var(--fg)}
+.ct-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ct-f select{height:46px;min-width:0;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 10px;color:var(--fg);font:inherit;font-size:15px}
+.ct-list{display:flex;flex-direction:column;gap:10px}
+.ct-info{color:var(--muted);font-size:15px;margin:0 4px 10px}
+.ct-av{font-size:16px!important}
+.ct-High{--sx:var(--c-qual);--on:#fff}.ct-Medium{--sx:var(--c-talk);--on:var(--on-dark)}.ct-Low{--sx:var(--c-future);--on:#fff}
+#ctP{position:fixed;inset:0;z-index:6;background:var(--bg);overflow-y:auto;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+#ctP .col{display:flex;flex-direction:column;gap:12px}
+#ctP .back{position:sticky;top:8px;z-index:3;min-height:42px;padding:0 16px;font-size:15px;border-radius:999px;box-shadow:0 2px 10px rgba(50,51,56,.18)}
+#ctP textarea{width:100%;min-height:92px;border-radius:18px;border:2px solid var(--line);background:var(--bg);padding:14px 16px;font-size:18px;resize:vertical}
+.ct-box{background:var(--card);border-radius:16px;padding:12px 14px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
+.ct-box small{display:block;color:var(--muted);font-size:13.5px;margin-bottom:2px}
+.ct-res .big{min-height:60px}

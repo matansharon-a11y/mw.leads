@@ -66,3 +66,9 @@ Change the secret and re-run the Deploy workflow.
 Since 8 Dec 2026 (Matan): people added straight in Supabase with `team.shared_monday = true` (no own monday token; they save with the shared
 sync token and every note and history line still carries their name) stay on the team even when they're not in `TEAM`, and anyone in
 `team_removed` (people who left) is never added back from `TEAM`. The names appear on notes in monday. No emails are kept in this repository.
+
+## Contacts page (31 Dec 2026, asked for by Matan)
+`web/contacts.html` + `contacts.js` + `contacts.css`: the monday Contact List (5101269283) in priority order, with a call log.
+Same team sign-in. The backend is one function, `contacts-app/supabase/functions/contacts`, deployed alone by `.github/workflows/contacts.yml`;
+it sits outside `supabase/` on purpose, so a change to it doesn't redeploy the database, `act` or `sync`. To show it as a tab inside
+the Hub's MWP Leads, load `contacts.css` and `contacts.js` (without `MWPC_ONLY`) after `app.js`.
