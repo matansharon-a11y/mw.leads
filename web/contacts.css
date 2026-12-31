@@ -20,3 +20,12 @@
 .ct-box{background:var(--card);border-radius:16px;padding:12px 14px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
 .ct-box small{display:block;color:var(--muted);font-size:13.5px;margin-bottom:2px}
 .ct-res .big{min-height:60px}
+.txt small.ct-n{unicode-bidi:isolate;color:var(--fg);font-weight:700}
+.txt small.ct-ap{color:var(--c-new);font-weight:700}.txt small.ct-ap.late{color:var(--hot)}
+.ct-act{flex:none;width:76px;display:grid;grid-template-rows:1fr 1fr;gap:6px}
+.row .ct-act .ring{width:auto;min-height:48px;border-radius:16px}.row .ct-act .ring svg{width:25px;height:25px}
+.row .ct-act .ct-wa{background:var(--bg);color:var(--call);border:2px solid var(--call);box-shadow:none}
+.ct-appt{white-space:normal;display:flex;flex-direction:column;gap:10px}.ct-appt b{font-size:19px}
+.ct-dt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ct-dt input{height:52px;min-width:0;width:100%;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--fg);padding:0 10px;font:inherit}
+.ct-set{width:100%}
