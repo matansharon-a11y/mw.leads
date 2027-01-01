@@ -2,68 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>MWP Contacts</title>
+<meta http-equiv="refresh" content="0; url=https://ops.mw.photography/?leads=1">
+<title>MWP Contacts has moved</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="contacts.css">
+<script>location.replace("https://ops.mw.photography/?leads=1");</script>
 </head>
 <body>
-<div id="app" dir="ltr">
-  <div id="signin" class="gut" hidden><div class="col">
-    <h1 id="siTtl"></h1><p id="siSub"></p>
-    <form id="siForm">
-      <input id="siEmail" type="email" autocomplete="username" required>
-      <input id="siPass" type="password" autocomplete="current-password" required>
-      <button class="giant" id="siBtn" type="submit"></button>
-    </form>
-    <div id="siMsg" class="msg" hidden></div>
-  </div></div>
-  <div id="home" class="gut" hidden><div class="col">
-    <div class="hd"><h1 id="ttl"></h1><a class="sm" id="toLeads" href="https://leads.mw.photography/" style="text-decoration:none;color:inherit"></a><button class="sm" id="lang" type="button"></button></div>
-    <div class="who"><span id="whoName"></span> · <button type="button" id="signout"></button></div>
-  </div></div>
-  <div class="toast" id="toast" hidden><div></div></div>
-</div>
-<script src="config.js"></script>
-<script>window.MWPC_ONLY = true;</script>
-<script type="module">
-// The same team account as MWP Leads. Only people on the team list get any contact: the `contacts` function checks it.
-const CFG = window.MWPL_CONFIG, $ = (id) => document.getElementById(id);
-const sb = window.__MWPL_MOCK || (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm")).createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, flowType: "pkce" } });
-let lang = null; try { lang = localStorage.getItem("mwpl.lang"); } catch (_) {}
-if (lang !== "he" && lang !== "en") lang = (navigator.language || "").slice(0, 2) === "he" ? "he" : "en";
-const L = (h, e) => lang === "he" ? h : e;
-function words() {
-  try { localStorage.setItem("mwpl.lang", lang); } catch (_) {}
-  document.documentElement.lang = lang;
-  $("siTtl").textContent = $("ttl").textContent = L("MWP אנשי קשר", "MWP Contacts");
-  $("siSub").textContent = L("נכנסים עם אותו מייל וסיסמה של MWP לידים.", "Sign in with your MWP Leads email and password.");
-  $("siEmail").placeholder = L("המייל שלך", "Your email"); $("siPass").placeholder = L("סיסמה", "Password"); $("siBtn").textContent = L("כניסה", "Sign in");
-  $("toLeads").textContent = L("לידים", "Leads"); $("lang").textContent = L("EN", "עב"); $("signout").textContent = L("יציאה", "Sign out");
-  $("app").dir = lang === "he" ? "rtl" : "ltr";
-}
-words();
-$("lang").addEventListener("click", () => { lang = lang === "he" ? "en" : "he"; words(); });
-$("signout").addEventListener("click", () => sb.auth.signOut());
-$("siForm").addEventListener("submit", async (ev) => {
-  ev.preventDefault(); $("siBtn").disabled = true;
-  const { error } = await sb.auth.signInWithPassword({ email: $("siEmail").value.trim().toLowerCase(), password: $("siPass").value });
-  $("siBtn").disabled = false; const m = $("siMsg"); m.hidden = !error; m.className = "msg bad";
-  if (error) m.textContent = /invalid login credentials/i.test(error.message) ? L("המייל או הסיסמה לא נכונים.", "Wrong email or password.") : error.message; else $("siPass").value = "";
-});
-let user = null;
-function who(u) { // signing out or changing person reloads the page, so nobody sees the list of the person before
-  if (user && (!u || u.id !== user.id)) return location.reload();
-  user = u; $("signin").hidden = !!u; $("home").hidden = !u; if (u) $("whoName").textContent = u.email;
-}
-sb.auth.onAuthStateChange((_, s) => who(s ? s.user : null));
-const { data: { session } } = await sb.auth.getSession(); who(session ? session.user : null);
-</script>
-<script type="module" src="contacts.js"></script>
+<p>Contacts moved to the Operating System: <a href="https://ops.mw.photography/?leads=1">ops.mw.photography</a></p>
 </body>
 </html>

@@ -68,6 +68,10 @@ sync token and every note and history line still carries their name) stay on the
 `team_removed` (people who left) is never added back from `TEAM`. The names appear on notes in monday. No emails are kept in this repository.
 
 ## Contacts page (31 Dec 2026, asked for by Matan)
+**Turned off 1 Jan 2027 (Matan) and replaced by the Operating System: https://ops.mw.photography/?leads=1.**
+`web/contacts.html` now only sends people there, and the `contacts` function answers every request with 410
+"Contacts moved to ops.mw.photography". The old code stays in the Git history. How it worked until then:
+
 `web/contacts.html` + `contacts.js` + `contacts.css`: the monday Contact List (5101269283) in priority order, with a call log.
 Same team sign-in. The backend is one function, `contacts-app/supabase/functions/contacts`, deployed alone by `.github/workflows/contacts.yml`;
 it sits outside `supabase/` on purpose, so a change to it doesn't redeploy the database, `act` or `sync`. To show it as a tab inside
